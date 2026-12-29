@@ -11,6 +11,9 @@ BLOCKED_FUNCTIONS = {
     "dblink", "dblink_exec", "query_to_xml", "load_file", "sleep", "benchmark", "sys_exec",
 }
 
+# Bảng hệ thống lộ thông tin về user, quyền và cấu hình máy chủ
+SYSTEM_SCHEMAS = {"pg_catalog", "information_schema", "mysql", "performance_schema", "sys"}
+
 FORBIDDEN_NODES = (
     exp.Insert, exp.Update, exp.Delete, exp.Merge, exp.Create, exp.Drop, exp.Alter,
     exp.TruncateTable, exp.Command, exp.Into, exp.Lock, exp.Set, exp.Grant, exp.Copy,
@@ -34,6 +37,10 @@ def validate_select(sql: str, db_type: str) -> str:
     for node in statement.walk():
         if isinstance(node, FORBIDDEN_NODES):
             raise UnsafeSQLError("Câu SQL chứa thao tác ghi hoặc thay đổi dữ liệu")
+        if isinstance(node, exp.Table) and (
+            node.db.lower() in SYSTEM_SCHEMAS or node.name.lower().startswith("pg_")
+        ):
+            raise UnsafeSQLError("Không được phép đọc bảng hệ thống của database")
         if isinstance(node, exp.Func):
             name = node.name if isinstance(node, exp.Anonymous) else node.sql_name()
             if name.lower() in BLOCKED_FUNCTIONS:

@@ -29,6 +29,8 @@ class Settings(BaseSettings):
 
     max_rows: int = 500
     query_timeout_seconds: int = 30
+    # Mỗi câu hỏi gọi OpenAI nhiều lần nên cần giới hạn theo user
+    query_rate_per_minute: int = 10
 
 
 @lru_cache
